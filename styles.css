@@ -35,7 +35,7 @@ dl, dt, dd { margin: 0; padding: 0; }
   --paper-deep: #1A1A1A;        /* ink — for dark sections */
   --ink: #1A1A1A;
   --ink-soft: #4A4A4A;
-  --dust: #8A8580;
+  --dust: #706A5C;
 
   /* Generation's actual product palette — used SPARINGLY */
   --cherry: #C41E3A;             /* primary accent / CTA */
@@ -337,6 +337,7 @@ body {
   letter-spacing: -0.045em;
   margin-top: 1.4rem;
   color: var(--ink);
+  text-wrap: balance;
 }
 .hero__title em {
   font-style: normal;
@@ -463,7 +464,7 @@ body {
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--mustard);
-  border-bottom: 1px solid rgba(255, 179, 71, 0.3);
+  border-bottom: 1px solid rgba(255, 179, 71, 0.55);
   padding-bottom: 0.3rem;
   transition: color 0.3s var(--ease-soft), border-color 0.3s var(--ease-soft);
 }
@@ -1305,7 +1306,6 @@ body {
   .mixmatch__pair { grid-template-columns: 1fr 1fr; gap: 0.5rem; }
   .mixmatch__plus { display: none; }
   .mm-card img { height: 100px; }
-  .mixmatch__plus { transform: rotate(90deg); }
   .mixmatch__board { padding: 1.75rem; }
   .mixmatch__campaign img { min-height: 320px; }
 
@@ -1350,3 +1350,20 @@ body {
     scroll-behavior: auto !important;
   }
 }
+
+/* ============================================================
+   FOCUS STATES — keyboard a11y
+   Visible focus ring on every interactive element.
+   ============================================================ */
+:focus-visible {
+  outline: 2px solid var(--cherry);
+  outline-offset: 3px;
+}
+a:focus-visible { outline-offset: 2px; }
+.icon-btn:focus-visible,
+.cart-btn:focus-visible,
+.header__menu-toggle:focus-visible { outline-offset: 2px; }
+/* Dark sections — outline switches to mustard for contrast */
+.proof :focus-visible,
+.newsletter :focus-visible,
+.utility-bar :focus-visible { outline-color: var(--mustard); }

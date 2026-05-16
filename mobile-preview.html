@@ -308,7 +308,7 @@ dl, dt, dd { margin: 0; padding: 0; }
   --paper-deep: #1A1A1A;
   --ink: #1A1A1A;
   --ink-soft: #4A4A4A;
-  --dust: #8A8580;
+  --dust: #706A5C;
   --cherry: #C41E3A;
   --cherry-deep: #9E1730;
   --mehndi: #2D5016;
@@ -390,7 +390,7 @@ body { font-family: var(--font-sans); color: var(--ink); background: var(--paper
 
 .hero { display: grid; grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.25fr); gap: clamp(2rem, 5vw, 5rem); align-items: stretch; padding: clamp(3rem, 6vw, 5rem) var(--gutter) clamp(3rem, 6vw, 5rem); max-width: var(--container); margin: 0 auto; }
 .hero__copy { display: flex; flex-direction: column; justify-content: center; padding-bottom: clamp(1rem, 3vw, 2rem); }
-.hero__title { font-family: var(--font-sans); font-weight: 700; font-size: clamp(3rem, 7.5vw, 6.5rem); line-height: 0.96; letter-spacing: -0.045em; margin-top: 1.4rem; color: var(--ink); }
+.hero__title { font-family: var(--font-sans); font-weight: 700; font-size: clamp(3rem, 7.5vw, 6.5rem); line-height: 0.96; letter-spacing: -0.045em; margin-top: 1.4rem; color: var(--ink); text-wrap: balance; }
 .hero__title em { font-style: normal; color: var(--cherry); font-weight: 700; }
 .hero__sub { margin-top: 1.8rem; font-size: clamp(1.05rem, 1.25vw, 1.18rem); line-height: 1.55; color: var(--ink-soft); max-width: 44ch; }
 .hero__cta { margin-top: 2.2rem; display: flex; flex-wrap: wrap; gap: 0.8rem; }
@@ -412,7 +412,7 @@ body { font-family: var(--font-sans); color: var(--ink); background: var(--paper
 .proof__item { display: flex; flex-direction: column; gap: 0.85rem; padding-top: 1.25rem; border-top: 1px solid rgba(244, 239, 230, 0.2); }
 .proof__item dt { font-family: var(--font-sans); font-size: clamp(2.8rem, 4.5vw, 4.2rem); font-weight: 700; letter-spacing: -0.04em; color: var(--paper); line-height: 0.95; }
 .proof__item dd { font-size: 0.94rem; line-height: 1.5; color: rgba(244, 239, 230, 0.75); max-width: 32ch; }
-.proof__link { display: inline-flex; align-items: center; gap: 0.5rem; font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--mustard); border-bottom: 1px solid rgba(255, 179, 71, 0.3); padding-bottom: 0.3rem; transition: color 0.3s var(--ease-soft), border-color 0.3s var(--ease-soft); }
+.proof__link { display: inline-flex; align-items: center; gap: 0.5rem; font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--mustard); border-bottom: 1px solid rgba(255, 179, 71, 0.55); padding-bottom: 0.3rem; transition: color 0.3s var(--ease-soft), border-color 0.3s var(--ease-soft); }
 .proof__link:hover { color: var(--paper); border-bottom-color: var(--paper); }
 
 .playbook { padding: var(--section-y) 0; max-width: var(--container); margin: 0 auto; }
@@ -643,6 +643,11 @@ body { font-family: var(--font-sans); color: var(--ink); background: var(--paper
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
 }
+
+:focus-visible { outline: 2px solid var(--cherry); outline-offset: 3px; }
+a:focus-visible { outline-offset: 2px; }
+.icon-btn:focus-visible, .cart-btn:focus-visible, .header__menu-toggle:focus-visible { outline-offset: 2px; }
+.proof :focus-visible, .newsletter :focus-visible, .utility-bar :focus-visible { outline-color: var(--mustard); }
 </style>
 </head>
 <body>
@@ -695,7 +700,7 @@ body { font-family: var(--font-sans); color: var(--ink); background: var(--paper
 <section class="hero" id="cottage" aria-label="The Cottage Programme">
   <div class="hero__copy">
     <p class="kicker">The Cottage Programme · Volume 09</p>
-    <h1 class="hero__title">Stitched at home,<br/>by women who&nbsp;never <em>leave it.</em></h1>
+    <h1 class="hero__title">Stitched at home,<br/>by women who never <em>leave it.</em></h1>
     <p class="hero__sub">2,400+ karigars in rural Sindh, Punjab, and Balochistan. We bring the work to them — fair-wage, no middlemen, no fast-fashion shortcuts. This is how Generation has been made for 42 years.</p>
     <div class="hero__cta">
       <a href="#cottage-story" class="btn btn--primary">Read the story</a>
@@ -757,7 +762,7 @@ body { font-family: var(--font-sans); color: var(--ink); background: var(--paper
     <a href="#" class="link-underline products__viewall">View all 320 →</a>
   </header>
   <div class="products__grid">
-    <article class="product"><a href="https://generation.com.pk/products/s26t6078" class="product__media"><span class="product__badge product__badge--craft">Cottage</span><img class="product__img" src="https://generation.com.pk/cdn/shop/files/S26T6078_White_Cover.jpg" alt="Phool Hand-Embroidered N K R Shirt — White" loading="lazy" /><button class="product__quick" aria-label="Quick view">Quick view +</button></a><div class="product__meta"><h3>Phool Hand-Embroidered N·K·R Shirt</h3><p class="product__subtitle">2-piece · Khaddar · Cottage</p><p class="product__price">PKR 8,498</p><div class="product__swatches" aria-label="Available colours"><span style="background:#F5F5DC" title="White"></span><span style="background:#2D5016" title="Forest Green"></span><span style="background:#C41E3A" title="Cherry Red"></span><span class="product__swatches-more">+1</span></div></div></article>
+    <article class="product"><a href="https://generation.com.pk/products/s26t6078" class="product__media"><span class="product__badge product__badge--craft">Cottage</span><img class="product__img" src="https://generation.com.pk/cdn/shop/files/S26T6078_White_Cover.jpg" alt="Phool Hand-Embroidered N·K·R Shirt — White" loading="lazy" /><button class="product__quick" aria-label="Quick view">Quick view +</button></a><div class="product__meta"><h3>Phool Hand-Embroidered N·K·R Shirt</h3><p class="product__subtitle">2-piece · Khaddar · Cottage</p><p class="product__price">PKR 8,498</p><div class="product__swatches" aria-label="Available colours"><span style="background:#F5F5DC" title="White"></span><span style="background:#2D5016" title="Forest Green"></span><span style="background:#C41E3A" title="Cherry Red"></span><span class="product__swatches-more">+1</span></div></div></article>
     <article class="product"><a href="https://generation.com.pk/products/s26w8049" class="product__media"><span class="product__badge product__badge--new">New</span><img class="product__img" src="https://generation.com.pk/cdn/shop/files/S26W8049_Asmani_Cover.jpg" alt="Embroidered Sheesh Mahal Set — Asmani" loading="lazy" /><button class="product__quick">Quick view +</button></a><div class="product__meta"><h3>Embroidered Sheesh Mahal Set</h3><p class="product__subtitle">3-piece · Cotton-silk · Classic</p><p class="product__price">PKR 12,998</p><div class="product__swatches"><span style="background:#4A90E2" title="Asmani"></span><span style="background:#1A1A1A" title="Jet Black"></span><span style="background:#8B4789" title="Mauve"></span></div></div></article>
     <article class="product"><a href="https://generation.com.pk/products/s26f7015" class="product__media"><img class="product__img" src="https://generation.com.pk/cdn/shop/files/S26F7015_CandyPink_Cover.jpg" alt="Gota Kari Farshi Ensemble — Candy Pink" loading="lazy" /><button class="product__quick">Quick view +</button></a><div class="product__meta"><h3>Gota Kari Farshi Ensemble</h3><p class="product__subtitle">3-piece · Chiffon · Formals</p><p class="product__price">PKR 14,498</p><div class="product__swatches"><span style="background:#F2C9C0" title="Candy Pink"></span><span style="background:#FFB347" title="Mustard"></span><span style="background:#2D5016" title="Forest Green"></span></div></div></article>
     <article class="product"><a href="https://generation.com.pk/products/s26b4489" class="product__media"><img class="product__img" src="https://generation.com.pk/cdn/shop/files/S26B4489_Ferozi_Cover.jpg" alt="Tangalia Edit Set — Ferozi" loading="lazy" /><button class="product__quick">Quick view +</button></a><div class="product__meta"><h3>Tangalia Edit Set</h3><p class="product__subtitle">2-piece · Cotton · Woman</p><p class="product__price">PKR 7,498</p><div class="product__swatches"><span style="background:#4A90E2" title="Ferozi"></span><span style="background:#F5F5DC" title="Off-White"></span><span style="background:#1A1A1A" title="Jet Black"></span></div></div></article>
