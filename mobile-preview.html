@@ -1,0 +1,941 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Generation — Mobile Preview</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    * { margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0E0E0E;
+      --panel: #1A1A1A;
+      --line: rgba(255, 255, 255, 0.1);
+      --line-strong: rgba(255, 255, 255, 0.22);
+      --ink: #F4EFE6;
+      --ink-soft: rgba(244, 239, 230, 0.6);
+      --cherry: #C41E3A;
+      --mustard: #FFB347;
+      --font: "Inter", system-ui, sans-serif;
+      --mono: "JetBrains Mono", ui-monospace, monospace;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 2rem 1.5rem 4rem;
+      gap: 2rem;
+      background-image:
+        radial-gradient(circle at 20% 0%, rgba(196, 30, 58, 0.12), transparent 50%),
+        radial-gradient(circle at 80% 100%, rgba(255, 179, 71, 0.08), transparent 50%);
+    }
+
+    .preview-header {
+      width: 100%;
+      max-width: 980px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 1rem;
+      padding-bottom: 1.5rem;
+      border-bottom: 1px solid var(--line);
+    }
+    .preview-header h1 {
+      font-family: var(--font);
+      font-size: 1.1rem;
+      font-weight: 800;
+      letter-spacing: 0.22em;
+      color: var(--ink);
+    }
+    .preview-header h1 small {
+      display: block;
+      font-family: var(--mono);
+      font-size: 0.65rem;
+      letter-spacing: 0.18em;
+      color: var(--ink-soft);
+      margin-top: 0.4rem;
+      font-weight: 400;
+    }
+
+    .preview-actions {
+      display: flex;
+      gap: 0.4rem;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .device-btn {
+      font-family: var(--mono);
+      font-size: 0.7rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 0.55rem 0.85rem;
+      background: transparent;
+      color: var(--ink-soft);
+      border: 1px solid var(--line-strong);
+      cursor: pointer;
+      transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+    .device-btn:hover { color: var(--ink); border-color: var(--ink-soft); }
+    .device-btn.is-active {
+      background: var(--ink);
+      color: var(--bg);
+      border-color: var(--ink);
+    }
+    .device-btn small {
+      font-size: 0.6rem;
+      opacity: 0.6;
+      font-weight: 400;
+    }
+    .device-btn.is-active small { opacity: 0.5; }
+
+    .device-stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 1.25rem;
+    }
+
+    .device {
+      position: relative;
+      width: var(--w, 390px);
+      height: var(--h, 844px);
+      background: #000;
+      border-radius: 48px;
+      padding: 14px;
+      box-shadow:
+        0 0 0 1.5px #2a2a2a,
+        0 0 0 8px #0a0a0a,
+        0 30px 80px rgba(0, 0, 0, 0.65),
+        0 6px 16px rgba(0, 0, 0, 0.4);
+      transition: width 0.4s cubic-bezier(.4, 0, .2, 1), height 0.4s cubic-bezier(.4, 0, .2, 1);
+    }
+
+    .device::before {
+      content: "";
+      position: absolute;
+      top: 22px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 110px;
+      height: 32px;
+      background: #000;
+      border-radius: 20px;
+      z-index: 3;
+    }
+
+    .device::after {
+      content: "";
+      position: absolute;
+      right: -10px;
+      top: 180px;
+      width: 4px;
+      height: 70px;
+      background: #2a2a2a;
+      border-radius: 0 2px 2px 0;
+    }
+
+    .device__screen {
+      width: 100%;
+      height: 100%;
+      border-radius: 36px;
+      overflow: hidden;
+      background: #F4EFE6;
+      position: relative;
+    }
+
+    .device__iframe {
+      width: 100%;
+      height: 100%;
+      border: 0;
+      display: block;
+      background: #F4EFE6;
+    }
+
+    .device-meta {
+      font-family: var(--mono);
+      font-size: 0.7rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--ink-soft);
+      text-align: center;
+    }
+    .device-meta strong { color: var(--ink); font-weight: 500; }
+
+    .preview-footer {
+      margin-top: 1rem;
+      max-width: 560px;
+      text-align: center;
+      font-family: var(--mono);
+      font-size: 0.7rem;
+      letter-spacing: 0.05em;
+      color: var(--ink-soft);
+      line-height: 1.6;
+    }
+    .preview-footer kbd {
+      font-family: var(--mono);
+      background: var(--panel);
+      border: 1px solid var(--line-strong);
+      padding: 0.15rem 0.45rem;
+      font-size: 0.65rem;
+      color: var(--ink);
+    }
+
+    @media (max-width: 700px) {
+      body { padding: 1.5rem 1rem 3rem; }
+      .preview-header { flex-direction: column; align-items: stretch; }
+      .preview-actions { justify-content: center; }
+      .device {
+        width: 100% !important;
+        max-width: 390px;
+        height: 78vh !important;
+        border-radius: 28px;
+        padding: 8px;
+      }
+      .device__screen { border-radius: 22px; }
+      .device::before { top: 14px; width: 90px; height: 22px; }
+      .device::after { display: none; }
+      .preview-footer kbd { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="preview-header">
+    <h1>
+      GENERATION
+      <small>Mobile preview · self-contained</small>
+    </h1>
+
+    <div class="preview-actions" role="group" aria-label="Device size">
+      <button class="device-btn" data-w="360" data-h="780" data-label="Android · Small">
+        Small <small>360 × 780</small>
+      </button>
+      <button class="device-btn is-active" data-w="390" data-h="844" data-label="iPhone 14">
+        Medium <small>390 × 844</small>
+      </button>
+      <button class="device-btn" data-w="430" data-h="932" data-label="iPhone 15 Pro Max">
+        Large <small>430 × 932</small>
+      </button>
+    </div>
+  </header>
+
+  <div class="device-stage">
+    <div class="device" id="device" style="--w: 390px; --h: 844px;">
+      <div class="device__screen">
+        <iframe
+          class="device__iframe"
+          id="device-iframe"
+          title="Generation — mobile preview"
+          loading="eager"></iframe>
+      </div>
+    </div>
+
+    <p class="device-meta" id="device-meta">
+      <strong>iPhone 14</strong> · 390 × 844 px
+    </p>
+  </div>
+
+  <p class="preview-footer">
+    Fully self-contained — works on any device, including via WhatsApp / content:// share.
+    Press <kbd>R</kbd> to rotate.
+  </p>
+
+  <script>
+    /* ============================================================
+       The entire generation-revamp page, inlined.
+       Set via iframe.srcdoc so it works without file-system access
+       (which means it works through content:// schemes, WhatsApp
+       shares, Drive previews, etc.).
+
+       The `<\/script>` escape inside the template literal prevents
+       the HTML parser from terminating THIS script tag early when
+       it sees the inner page's script tag.
+       ============================================================ */
+
+    const PAGE_HTML = `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Generation — Ready-to-wear, stitched in Pakistan since 1983</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link rel="preconnect" href="https://generation.com.pk" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+*, *::before, *::after { box-sizing: border-box; }
+* { margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body { line-height: 1.5; -webkit-font-smoothing: antialiased; }
+img, picture, svg, video { display: block; max-width: 100%; }
+a { color: inherit; text-decoration: none; }
+button { font: inherit; background: none; border: 0; cursor: pointer; color: inherit; }
+input { font: inherit; }
+ul { list-style: none; }
+dl, dt, dd { margin: 0; padding: 0; }
+
+:root {
+  --paper: #F4EFE6;
+  --paper-warm: #ECE5D5;
+  --paper-deep: #1A1A1A;
+  --ink: #1A1A1A;
+  --ink-soft: #4A4A4A;
+  --dust: #8A8580;
+  --cherry: #C41E3A;
+  --cherry-deep: #9E1730;
+  --mehndi: #2D5016;
+  --asmani: #4A90E2;
+  --mauve: #8B4789;
+  --mustard: #FFB347;
+  --offwhite: #F5F5DC;
+  --line: rgba(26, 26, 26, 0.10);
+  --line-strong: rgba(26, 26, 26, 0.22);
+  --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --ease-soft: cubic-bezier(.4, 0, .2, 1);
+  --ease-out: cubic-bezier(.16, 1, .3, 1);
+  --container: 1440px;
+  --gutter: clamp(1.25rem, 4vw, 4rem);
+  --section-y: clamp(4.5rem, 9vw, 8rem);
+}
+
+body { font-family: var(--font-sans); color: var(--ink); background: var(--paper); font-size: 16px; font-weight: 400; font-feature-settings: "ss01", "cv11"; }
+::selection { background: var(--ink); color: var(--paper); }
+
+.kicker { font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--ink); font-weight: 500; }
+.kicker--light { color: var(--paper); opacity: 0.7; }
+.kicker--cherry { color: var(--cherry); }
+
+.section-title { font-family: var(--font-sans); font-weight: 700; font-size: clamp(2.6rem, 6.5vw, 5.2rem); line-height: 0.94; letter-spacing: -0.04em; color: var(--ink); margin-top: 0.6rem; text-wrap: balance; }
+.section-title em { font-style: normal; font-weight: 700; color: var(--cherry); }
+.section-title--light { color: var(--paper); }
+.section-title--light em { color: var(--mustard); }
+.section-title--small { font-size: clamp(1.8rem, 3.6vw, 2.8rem); letter-spacing: -0.03em; }
+
+.section-lede { max-width: 56ch; margin-top: 1.1rem; font-size: clamp(1rem, 1.1vw, 1.1rem); line-height: 1.55; color: var(--ink-soft); }
+.section-lede--light { color: rgba(244, 239, 230, 0.78); }
+
+.section-head { padding: 0 var(--gutter); margin-bottom: clamp(2.5rem, 5vw, 4rem); }
+.section-head--center { text-align: center; }
+.section-head--center .section-lede { margin-left: auto; margin-right: auto; }
+.section-head--inline { display: flex; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; gap: 2rem; }
+.section-head--inline .section-lede { max-width: 46ch; }
+
+.link-underline { font-family: var(--font-sans); font-weight: 500; font-size: 0.875rem; letter-spacing: 0.01em; background-image: linear-gradient(currentColor, currentColor); background-size: 100% 1px; background-repeat: no-repeat; background-position: 0 100%; padding-bottom: 2px; transition: background-size 0.35s var(--ease-soft); display: inline-block; }
+.link-underline:hover { background-size: 0 1px; background-position: 100% 100%; }
+.link-underline--light { color: var(--paper); }
+
+.btn { display: inline-flex; align-items: center; gap: 0.6em; padding: 1rem 1.8rem; font-family: var(--font-sans); font-size: 0.8rem; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; border-radius: 0; transition: background-color 0.3s var(--ease-soft), color 0.3s var(--ease-soft), border-color 0.3s var(--ease-soft); }
+.btn--primary { background: var(--cherry); color: var(--paper); border: 1px solid var(--cherry); }
+.btn--primary:hover { background: var(--cherry-deep); border-color: var(--cherry-deep); }
+.btn--outline { background: transparent; color: var(--ink); border: 1px solid var(--ink); }
+.btn--outline:hover { background: var(--ink); color: var(--paper); }
+.btn--ink { background: var(--ink); color: var(--paper); border: 1px solid var(--ink); }
+.btn--ink:hover { background: var(--cherry); border-color: var(--cherry); }
+
+.utility-bar { background: var(--ink); color: var(--paper); font-size: 0.72rem; letter-spacing: 0.1em; text-transform: uppercase; font-family: var(--font-mono); font-weight: 400; }
+.utility-bar__inner { max-width: var(--container); margin: 0 auto; padding: 0.65rem var(--gutter); display: flex; flex-wrap: wrap; gap: 0.4rem 1.5rem; align-items: center; justify-content: center; }
+.utility-bar .sep { opacity: 0.35; }
+.utility-bar strong { color: var(--mustard); font-weight: 500; }
+
+.header { position: sticky; top: 0; z-index: 80; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: clamp(1.5rem, 3vw, 3rem); padding: 1.1rem var(--gutter); background: rgba(244, 239, 230, 0.94); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-bottom: 1px solid var(--line); transition: background-color 0.3s var(--ease-soft); }
+.header__wordmark { font-family: var(--font-sans); font-size: clamp(1.05rem, 1.4vw, 1.25rem); font-weight: 800; letter-spacing: 0.22em; color: var(--ink); }
+.header__nav { display: flex; gap: clamp(1.2rem, 2vw, 2rem); align-items: center; justify-content: center; }
+.header__nav a { font-size: 0.85rem; font-weight: 500; letter-spacing: 0.01em; padding: 0.5rem 0; transition: color 0.3s var(--ease-soft); position: relative; }
+.header__nav a:hover { color: var(--cherry); }
+.header__nav-feature { color: var(--cherry); font-weight: 600; }
+.header__nav-feature::after { content: ""; position: absolute; top: -2px; right: -10px; width: 5px; height: 5px; background: var(--cherry); border-radius: 50%; }
+.header__nav-sale { color: var(--ink-soft); }
+.header__nav-sale:hover { color: var(--cherry); }
+.header__actions { display: flex; justify-content: flex-end; gap: 0.3rem; align-items: center; }
+.icon-btn { width: 40px; height: 40px; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; transition: background-color 0.3s var(--ease-soft); }
+.icon-btn:hover { background: rgba(26, 26, 26, 0.06); }
+.icon-btn svg { width: 18px; height: 18px; }
+.cart-btn { font-size: 0.85rem; letter-spacing: 0.04em; font-weight: 500; padding: 0.5rem 0.9rem; margin-left: 0.4rem; border-bottom: 1px solid transparent; transition: border-color 0.3s var(--ease-soft); }
+.cart-btn:hover { border-bottom-color: var(--ink); }
+.cart-btn sup { font-family: var(--font-mono); font-size: 0.7em; opacity: 0.6; }
+.header__menu-toggle { display: none; }
+
+.mobile-nav { position: fixed; inset: 0; background: var(--paper); z-index: 70; padding: 6rem 2rem 2rem; display: flex; flex-direction: column; gap: 1.5rem; }
+.mobile-nav[hidden] { display: none; }
+.mobile-nav a { font-family: var(--font-sans); font-size: 1.8rem; font-weight: 700; letter-spacing: -0.02em; }
+
+.hero { display: grid; grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.25fr); gap: clamp(2rem, 5vw, 5rem); align-items: stretch; padding: clamp(3rem, 6vw, 5rem) var(--gutter) clamp(3rem, 6vw, 5rem); max-width: var(--container); margin: 0 auto; }
+.hero__copy { display: flex; flex-direction: column; justify-content: center; padding-bottom: clamp(1rem, 3vw, 2rem); }
+.hero__title { font-family: var(--font-sans); font-weight: 700; font-size: clamp(3rem, 7.5vw, 6.5rem); line-height: 0.96; letter-spacing: -0.045em; margin-top: 1.4rem; color: var(--ink); }
+.hero__title em { font-style: normal; color: var(--cherry); font-weight: 700; }
+.hero__sub { margin-top: 1.8rem; font-size: clamp(1.05rem, 1.25vw, 1.18rem); line-height: 1.55; color: var(--ink-soft); max-width: 44ch; }
+.hero__cta { margin-top: 2.2rem; display: flex; flex-wrap: wrap; gap: 0.8rem; }
+.hero__proof { margin-top: 2.5rem; display: flex; gap: clamp(1.5rem, 3vw, 3rem); padding-top: 1.5rem; border-top: 1px solid var(--line); }
+.hero__proof > div { display: flex; flex-direction: column; gap: 0.25rem; }
+.hero__proof dt { font-family: var(--font-mono); font-size: 0.62rem; letter-spacing: 0.18em; text-transform: uppercase; color: var(--dust); }
+.hero__proof dd { font-family: var(--font-sans); font-size: clamp(1.4rem, 2vw, 1.8rem); font-weight: 700; letter-spacing: -0.02em; color: var(--ink); }
+.hero__image { position: relative; overflow: hidden; background: var(--paper-warm); }
+.hero__image img { width: 100%; height: 100%; min-height: clamp(480px, 80vh, 780px); object-fit: cover; filter: saturate(0.95); transition: transform 1.4s var(--ease-out); }
+.hero__image:hover img { transform: scale(1.025); }
+.hero__image-caption { position: absolute; left: 0; right: 0; bottom: 0; padding: 1.5rem 1.75rem; background: linear-gradient(to top, rgba(26, 26, 26, 0.78), rgba(26, 26, 26, 0)); color: var(--paper); display: flex; flex-direction: column; gap: 0.35rem; font-size: 0.88rem; }
+.hero__image-caption .kicker { color: var(--mustard); }
+
+.proof { background: var(--paper-deep); color: var(--paper); padding: var(--section-y) 0; }
+.proof__inner { max-width: var(--container); margin: 0 auto; padding: 0 var(--gutter); }
+.proof__head { margin-bottom: 2.5rem; }
+.proof__head .kicker { color: var(--mustard); }
+.proof__grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: clamp(2rem, 3vw, 3.5rem); margin-bottom: 3rem; }
+.proof__item { display: flex; flex-direction: column; gap: 0.85rem; padding-top: 1.25rem; border-top: 1px solid rgba(244, 239, 230, 0.2); }
+.proof__item dt { font-family: var(--font-sans); font-size: clamp(2.8rem, 4.5vw, 4.2rem); font-weight: 700; letter-spacing: -0.04em; color: var(--paper); line-height: 0.95; }
+.proof__item dd { font-size: 0.94rem; line-height: 1.5; color: rgba(244, 239, 230, 0.75); max-width: 32ch; }
+.proof__link { display: inline-flex; align-items: center; gap: 0.5rem; font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--mustard); border-bottom: 1px solid rgba(255, 179, 71, 0.3); padding-bottom: 0.3rem; transition: color 0.3s var(--ease-soft), border-color 0.3s var(--ease-soft); }
+.proof__link:hover { color: var(--paper); border-bottom-color: var(--paper); }
+
+.playbook { padding: var(--section-y) 0; max-width: var(--container); margin: 0 auto; }
+.playbook .section-head { max-width: 720px; text-align: center; margin-left: auto; margin-right: auto; }
+.playbook .section-lede { margin-left: auto; margin-right: auto; }
+.playbook__feature { position: relative; margin: 0 var(--gutter) 2.5rem; overflow: hidden; background: var(--paper-warm); aspect-ratio: 16 / 7; }
+.playbook__hero { width: 100%; height: 100%; object-fit: cover; transition: transform 1.4s var(--ease-out); }
+.playbook__feature:hover .playbook__hero { transform: scale(1.03); }
+.playbook__overlay { position: absolute; left: 2rem; bottom: 2rem; color: var(--paper); display: flex; flex-direction: column; gap: 0.5rem; }
+.playbook__name { font-family: var(--font-sans); font-size: clamp(1.8rem, 2.5vw, 2.4rem); font-weight: 700; letter-spacing: -0.03em; }
+.playbook__grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 0.75rem; padding: 0 var(--gutter); }
+.block-swatch { position: relative; display: flex; flex-direction: column; gap: 0.5rem; background: var(--paper-warm); transition: transform 0.4s var(--ease-out); aspect-ratio: 3 / 4; overflow: hidden; }
+.block-swatch:hover { transform: translateY(-4px); }
+.block-swatch__media { position: relative; flex: 1; overflow: hidden; background: var(--paper); margin: 0; }
+.block-swatch__media img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform 0.8s var(--ease-out); }
+.block-swatch:hover .block-swatch__media img { transform: scale(1.05); }
+.block-swatch__name { font-family: var(--font-sans); font-size: 0.85rem; font-weight: 600; color: var(--ink); letter-spacing: -0.01em; padding: 0 0.85rem; }
+.block-swatch__sub { font-family: var(--font-mono); font-size: 0.62rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--dust); padding: 0 0.85rem 0.85rem; }
+.block-swatch--all { background: var(--ink); justify-content: center; align-items: center; text-align: center; padding: 1rem; gap: 0; }
+.block-swatch--all .block-swatch__name { color: var(--paper); padding: 0; }
+.block-swatch--all:hover { background: var(--cherry); }
+
+.products { padding: var(--section-y) 0; max-width: var(--container); margin: 0 auto; }
+.products__head { display: flex; align-items: flex-end; justify-content: space-between; gap: 2rem; margin-bottom: clamp(2rem, 4vw, 3rem); padding: 0 var(--gutter); }
+.products__viewall { font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--cherry); white-space: nowrap; padding-bottom: 0.5rem; }
+.products__grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: clamp(1.5rem, 2.2vw, 2.2rem) clamp(1rem, 1.5vw, 1.75rem); padding: 0 var(--gutter); }
+
+.product { display: flex; flex-direction: column; gap: 0.9rem; }
+.product__media { position: relative; display: block; aspect-ratio: 4 / 5; overflow: hidden; background: var(--paper-warm); }
+.product__img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: saturate(0.96); transition: transform 0.9s var(--ease-out), filter 0.4s var(--ease-soft); }
+.product__media:hover .product__img { transform: scale(1.045); filter: saturate(1); }
+.product__badge { position: absolute; top: 0.85rem; left: 0.85rem; background: var(--paper); color: var(--ink); font-family: var(--font-mono); font-size: 0.62rem; font-weight: 500; letter-spacing: 0.16em; text-transform: uppercase; padding: 0.4rem 0.65rem; z-index: 2; }
+.product__badge--new { background: var(--ink); color: var(--paper); }
+.product__badge--limited { background: var(--mustard); color: var(--ink); }
+.product__badge--craft { background: var(--mehndi); color: var(--paper); }
+.product__quick { position: absolute; left: 50%; bottom: 1rem; transform: translateX(-50%) translateY(120%); background: var(--ink); color: var(--paper); padding: 0.75rem 1.4rem; font-size: 0.72rem; letter-spacing: 0.12em; text-transform: uppercase; font-weight: 600; z-index: 3; transition: transform 0.4s var(--ease-out), background-color 0.3s var(--ease-soft); white-space: nowrap; }
+.product__media:hover .product__quick { transform: translateX(-50%) translateY(0); }
+.product__quick:hover { background: var(--cherry); }
+.product__meta { display: flex; flex-direction: column; gap: 0.3rem; }
+.product h3 { font-family: var(--font-sans); font-size: 0.94rem; font-weight: 600; letter-spacing: -0.01em; color: var(--ink); }
+.product__subtitle { font-family: var(--font-mono); font-size: 0.68rem; letter-spacing: 0.1em; color: var(--dust); text-transform: uppercase; }
+.product__price { font-family: var(--font-sans); font-size: 0.92rem; font-weight: 600; color: var(--ink); margin-top: 0.2rem; font-variant-numeric: tabular-nums; }
+.product__price .was { color: var(--dust); text-decoration: line-through; margin-right: 0.5rem; font-weight: 400; }
+.product__swatches { display: flex; gap: 0.4rem; align-items: center; margin-top: 0.4rem; }
+.product__swatches span { width: 14px; height: 14px; border-radius: 50%; border: 1px solid var(--line-strong); cursor: pointer; transition: transform 0.2s var(--ease-soft); }
+.product__swatches span:hover { transform: scale(1.25); }
+.product__swatches-more { font-family: var(--font-mono); font-size: 0.65rem; color: var(--dust); border: 0 !important; background: none !important; width: auto !important; height: auto !important; padding-left: 0.25rem; }
+
+.mixmatch { background: var(--paper-warm); padding: var(--section-y) 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.mixmatch__inner { max-width: var(--container); margin: 0 auto; }
+.mixmatch__inner .section-head { padding: 0 var(--gutter); }
+.mixmatch__split { display: grid; grid-template-columns: 1.1fr 1fr; gap: 2rem; padding: 0 var(--gutter); }
+.mixmatch__campaign { overflow: hidden; background: var(--paper); }
+.mixmatch__campaign img { width: 100%; height: 100%; object-fit: cover; min-height: 480px; transition: transform 1.4s var(--ease-out); }
+.mixmatch__campaign:hover img { transform: scale(1.03); }
+.mixmatch__board { background: var(--paper); padding: 2.5rem; display: flex; flex-direction: column; gap: 1rem; border: 1px solid var(--line); }
+.mixmatch__board .kicker { color: var(--cherry); margin-bottom: 0.5rem; }
+.mixmatch__pair { display: grid; grid-template-columns: 1fr auto 1fr; gap: 0.75rem; align-items: stretch; }
+.mm-card { display: flex; flex-direction: column; background: var(--paper-warm); overflow: hidden; transition: transform 0.3s var(--ease-soft); }
+.mm-card:hover { transform: translateY(-2px); }
+.mm-card img { width: 100%; height: 120px; object-fit: cover; }
+.mm-card__body { padding: 0.65rem 0.85rem 0.85rem; display: flex; flex-direction: column; gap: 0.2rem; color: var(--ink); }
+.mm-card__body span { font-family: var(--font-mono); font-size: 0.58rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--dust); }
+.mm-card__body b { font-family: var(--font-sans); font-size: 0.88rem; font-weight: 600; letter-spacing: -0.01em; }
+.mixmatch__plus { font-family: var(--font-sans); font-size: 1.4rem; font-weight: 300; color: var(--dust); align-self: center; }
+.mixmatch__note { margin-top: 0.5rem; font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.05em; color: var(--dust); padding-top: 1rem; border-top: 1px solid var(--line); }
+
+.regions { padding: var(--section-y) 0; max-width: var(--container); margin: 0 auto; }
+.regions__grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; background: var(--line-strong); border: 1px solid var(--line-strong); margin: 0 var(--gutter); }
+.region { background: var(--paper); padding: 2rem; display: flex; flex-direction: column; gap: 0.5rem; transition: background-color 0.3s var(--ease-soft); }
+.region:hover { background: var(--paper-warm); }
+.region__name { font-family: var(--font-sans); font-size: clamp(1.4rem, 1.8vw, 1.7rem); font-weight: 700; letter-spacing: -0.03em; color: var(--ink); display: flex; align-items: center; justify-content: space-between; }
+.region__province { font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--cherry); }
+.region__craft { margin-top: 0.5rem; font-size: 0.92rem; color: var(--ink-soft); line-height: 1.5; }
+.region__count { margin-top: auto; padding-top: 1.5rem; font-family: var(--font-mono); font-size: 0.78rem; letter-spacing: 0.04em; color: var(--dust); }
+.region--all { background: var(--ink); color: var(--paper); }
+.region--all:hover { background: var(--cherry); }
+.region--all .region__name { color: var(--paper); }
+.region--all .region__province { color: var(--mustard); }
+.region--all .region__count { color: rgba(244, 239, 230, 0.7); }
+
+.whites { background: #FAF7EF; padding: var(--section-y) 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.whites__inner { max-width: var(--container); margin: 0 auto; padding: 0 var(--gutter); display: grid; grid-template-columns: 1fr 1fr; gap: 4rem; align-items: center; }
+.whites__copy { padding-right: 2rem; }
+.whites__title { font-family: var(--font-sans); font-weight: 700; font-size: clamp(2.8rem, 6vw, 5.2rem); line-height: 0.94; letter-spacing: -0.045em; margin-top: 0.6rem; }
+.whites__title em { font-style: normal; color: var(--cherry); }
+.whites__lede { margin: 1.2rem 0 2rem; font-size: 1.05rem; line-height: 1.55; color: var(--ink-soft); max-width: 38ch; }
+.whites__art { display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(2, 1fr); gap: 4px; aspect-ratio: 3 / 2; }
+.whites__tile { position: relative; overflow: hidden; background: var(--paper); display: block; }
+.whites__tile img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: saturate(0.92); transition: transform 0.8s var(--ease-out); }
+.whites__tile:hover img { transform: scale(1.06); }
+
+.campaigns { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; max-width: var(--container); margin: 0 auto; padding: var(--section-y) var(--gutter); }
+.campaigns__card { position: relative; overflow: hidden; aspect-ratio: 4 / 5; display: block; background: var(--ink); }
+.campaigns__image { height: 100%; width: 100%; position: absolute; inset: 0; }
+.campaigns__image img { width: 100%; height: 100%; object-fit: cover; filter: saturate(0.95); transition: transform 1s var(--ease-out), filter 0.5s var(--ease-soft); }
+.campaigns__card::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to top, rgba(26, 26, 26, 0.82) 0%, rgba(26, 26, 26, 0.35) 45%, rgba(26, 26, 26, 0) 70%); pointer-events: none; z-index: 1; transition: opacity 0.4s var(--ease-soft); }
+.campaigns__card:hover img { transform: scale(1.04); filter: saturate(1.05); }
+.campaigns__copy { position: absolute; left: 2.5rem; right: 2.5rem; bottom: 2.5rem; color: var(--paper); display: flex; flex-direction: column; gap: 0.7rem; max-width: 40ch; z-index: 2; }
+.campaigns__copy h2 { font-family: var(--font-sans); font-weight: 700; font-size: clamp(2rem, 3.2vw, 3rem); letter-spacing: -0.035em; line-height: 1; }
+.campaigns__copy p { font-size: 0.96rem; line-height: 1.5; color: rgba(244, 239, 230, 0.82); }
+
+.stores { padding: 0 0 var(--section-y); text-align: center; }
+.stores .section-head { margin-bottom: 2rem; }
+.stores__row { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; padding: 0 var(--gutter); max-width: 1100px; margin: 0 auto; }
+.stores__row a { padding: 0.75rem 1.2rem; border: 1px solid var(--line-strong); font-family: var(--font-sans); font-size: 0.85rem; font-weight: 600; letter-spacing: -0.005em; display: inline-flex; align-items: center; gap: 0.6rem; transition: background-color 0.3s var(--ease-soft), color 0.3s var(--ease-soft), border-color 0.3s var(--ease-soft); }
+.stores__row a small { font-family: var(--font-mono); font-size: 0.68rem; color: var(--dust); font-weight: 400; letter-spacing: 0.06em; }
+.stores__row a:hover { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.stores__row a:hover small { color: var(--mustard); }
+
+.newsletter { padding: var(--section-y) var(--gutter); background: var(--ink); color: var(--paper); }
+.newsletter__inner { max-width: 720px; margin: 0 auto; text-align: center; }
+.newsletter__inner .kicker { color: var(--mustard); }
+.newsletter__title { font-family: var(--font-sans); font-weight: 700; font-size: clamp(2.2rem, 4.5vw, 3.4rem); letter-spacing: -0.035em; line-height: 1.05; color: var(--paper); margin-top: 0.8rem; }
+.newsletter__title em { font-style: normal; color: var(--mustard); }
+.newsletter__lede { margin-top: 1.2rem; color: rgba(244, 239, 230, 0.7); font-size: 1rem; line-height: 1.55; max-width: 50ch; margin-left: auto; margin-right: auto; }
+.newsletter__form { margin-top: 2.5rem; display: flex; align-items: end; gap: 1rem; max-width: 480px; margin-left: auto; margin-right: auto; }
+.newsletter__label { position: absolute; width: 1px; height: 1px; clip: rect(0 0 0 0); overflow: hidden; }
+.newsletter__form input { flex: 1; padding: 0.95rem 0; background: transparent; border: 0; border-bottom: 1px solid rgba(244, 239, 230, 0.4); font-size: 1rem; color: var(--paper); outline: none; }
+.newsletter__form input::placeholder { color: rgba(244, 239, 230, 0.4); }
+.newsletter__form input:focus { border-bottom-color: var(--mustard); }
+.newsletter__form button { padding: 0.95rem 1.5rem; background: var(--paper); color: var(--ink); font-size: 0.78rem; letter-spacing: 0.1em; text-transform: uppercase; font-weight: 600; transition: background-color 0.3s var(--ease-soft), color 0.3s var(--ease-soft); }
+.newsletter__form button:hover { background: var(--cherry); color: var(--paper); }
+.newsletter__meta { margin-top: 1.5rem; font-family: var(--font-mono); font-size: 0.72rem; letter-spacing: 0.04em; color: rgba(244, 239, 230, 0.5); }
+.newsletter__meta a { color: rgba(244, 239, 230, 0.85); border-bottom: 1px solid rgba(244, 239, 230, 0.3); }
+
+.footer { background: var(--paper-warm); color: var(--ink); padding: 5rem var(--gutter) 2rem; border-top: 1px solid var(--line); }
+.footer__top { max-width: var(--container); margin: 0 auto; display: grid; grid-template-columns: 1.5fr repeat(4, 1fr); gap: 2.5rem; padding-bottom: 3rem; border-bottom: 1px solid var(--line); }
+.footer__brand { display: flex; flex-direction: column; gap: 1rem; }
+.footer__wordmark { font-family: var(--font-sans); font-size: 1.4rem; font-weight: 800; letter-spacing: 0.22em; color: var(--ink); }
+.footer__tagline { color: var(--ink-soft); font-size: 0.92rem; max-width: 32ch; line-height: 1.55; }
+.footer__social { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.4rem; }
+.footer__social a { padding: 0.4rem 0.75rem; border: 1px solid var(--line-strong); font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.06em; color: var(--ink-soft); transition: background-color 0.3s var(--ease-soft), color 0.3s var(--ease-soft), border-color 0.3s var(--ease-soft); }
+.footer__social a:hover { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.footer__col { display: flex; flex-direction: column; gap: 0.7rem; }
+.footer__col-title { font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.18em; text-transform: uppercase; color: var(--cherry); margin-bottom: 0.5rem; }
+.footer__col a { font-size: 0.9rem; color: var(--ink-soft); transition: color 0.3s var(--ease-soft); width: fit-content; }
+.footer__col a:hover { color: var(--ink); }
+.footer__bottom { max-width: var(--container); margin: 2rem auto 0; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1.5rem; padding-top: 2rem; }
+.footer__pay { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+.footer__pay .kicker { color: var(--dust); margin-right: 0.5rem; }
+.pay-chip { font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.06em; padding: 0.4rem 0.7rem; border: 1px solid var(--line-strong); color: var(--ink-soft); }
+.pay-chip--cod { background: var(--ink); color: var(--paper); border-color: var(--ink); font-weight: 500; }
+.footer__legal { font-family: var(--font-mono); font-size: 0.72rem; letter-spacing: 0.04em; color: var(--dust); }
+
+@media (max-width: 1100px) {
+  .header__nav--primary { gap: 1.2rem; }
+  .header { grid-template-columns: auto 1fr auto; }
+  .playbook__grid { grid-template-columns: repeat(4, 1fr); }
+  .products__grid { grid-template-columns: repeat(3, 1fr); }
+  .proof__grid { grid-template-columns: repeat(2, 1fr); }
+  .regions__grid { grid-template-columns: repeat(2, 1fr); }
+  .mixmatch__split { grid-template-columns: 1fr; }
+  .footer__top { grid-template-columns: 1fr 1fr; }
+  .footer__brand { grid-column: span 2; }
+  .whites__inner { grid-template-columns: 1fr; gap: 2.5rem; }
+  .whites__copy { padding-right: 0; }
+}
+
+@media (max-width: 768px) {
+  .utility-bar__inner { font-size: 0.62rem; gap: 0.3rem 0.8rem; padding: 0.5rem var(--gutter); }
+  .utility-bar .sep { display: none; }
+  .header { grid-template-columns: auto 1fr auto; padding: 0.85rem var(--gutter); gap: 1rem; }
+  .header__nav--primary { display: none; }
+  .header__wordmark { font-size: 1rem; letter-spacing: 0.18em; }
+  .header__menu-toggle { display: flex; flex-direction: column; gap: 4px; padding: 0.5rem; }
+  .header__menu-toggle span { width: 22px; height: 1.5px; background: var(--ink); transition: transform 0.3s var(--ease-soft), opacity 0.3s var(--ease-soft); }
+  .header__menu-toggle[aria-expanded="true"] span:nth-child(1) { transform: translateY(5.5px) rotate(45deg); }
+  .header__menu-toggle[aria-expanded="true"] span:nth-child(2) { opacity: 0; }
+  .header__menu-toggle[aria-expanded="true"] span:nth-child(3) { transform: translateY(-5.5px) rotate(-45deg); }
+  .header__actions .icon-btn:not(:last-of-type) { display: none; }
+  .hero { grid-template-columns: 1fr; gap: 2rem; padding-top: 2rem; padding-bottom: 0; }
+  .hero__image img { min-height: 60vh; }
+  .hero__proof { gap: 1.25rem; }
+  .hero__proof dd { font-size: 1.25rem; }
+  .proof__grid { grid-template-columns: 1fr; gap: 1.5rem; }
+  .proof__item dt { font-size: 2.4rem; }
+  .playbook__feature { aspect-ratio: 4 / 5; margin: 0 var(--gutter) 1.5rem; }
+  .playbook__grid { grid-template-columns: repeat(2, 1fr); }
+  .playbook__overlay { left: 1.25rem; bottom: 1.25rem; }
+  .products__grid { grid-template-columns: repeat(2, 1fr); gap: 1.5rem 1rem; }
+  .products__head { flex-direction: column; align-items: flex-start; gap: 1rem; }
+  .section-head--inline { flex-direction: column; align-items: flex-start; }
+  .mixmatch__pair { grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+  .mixmatch__plus { display: none; }
+  .mm-card img { height: 100px; }
+  .mixmatch__board { padding: 1.75rem; }
+  .mixmatch__campaign img { min-height: 320px; }
+  .regions__grid { grid-template-columns: 1fr; }
+  .region { padding: 1.5rem; }
+  .whites__art { grid-template-columns: repeat(2, 1fr); aspect-ratio: 1; }
+  .campaigns { grid-template-columns: 1fr; padding-top: 0; }
+  .campaigns__copy { left: 1.5rem; right: 1.5rem; bottom: 1.5rem; }
+  .stores__row { gap: 0.4rem; }
+  .stores__row a { font-size: 0.78rem; padding: 0.55rem 0.9rem; }
+  .footer__top { grid-template-columns: 1fr 1fr; }
+  .footer__brand { grid-column: span 2; }
+  .footer__bottom { flex-direction: column; align-items: flex-start; }
+  .hero__image img, .playbook__hero, .campaigns__image img, .mixmatch__campaign img, .product__media { transition: none; }
+  .product__quick { display: none; }
+}
+
+@media (max-width: 480px) {
+  .footer__top { grid-template-columns: 1fr; }
+  .footer__brand { grid-column: span 1; }
+  .newsletter__form { flex-direction: column; align-items: stretch; }
+  .newsletter__form button { width: 100%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}
+</style>
+</head>
+<body>
+
+<div class="utility-bar" role="region" aria-label="Site announcements">
+  <div class="utility-bar__inner">
+    <span>Free shipping over PKR 2,000</span>
+    <span class="sep" aria-hidden="true">·</span>
+    <span>Cash on Delivery</span>
+    <span class="sep" aria-hidden="true">·</span>
+    <span><strong>Worldwide shipping</strong> to 60+ countries</span>
+  </div>
+</div>
+
+<header class="header">
+  <button class="header__menu-toggle" aria-label="Open menu" aria-expanded="false" aria-controls="mobile-nav">
+    <span></span><span></span><span></span>
+  </button>
+  <a class="header__wordmark" href="#" aria-label="Generation home">GENERATION</a>
+  <nav class="header__nav header__nav--primary" aria-label="Primary">
+    <a href="#woman">Woman</a>
+    <a href="#formals">Formals</a>
+    <a href="#classic">Classic</a>
+    <a href="#basic">Basic</a>
+    <a href="#cottage" class="header__nav-feature">Cottage</a>
+    <a href="#ming">Ming</a>
+    <a href="#eid">Eid Edit</a>
+    <a href="#sale" class="header__nav-sale">Sale</a>
+  </nav>
+  <div class="header__actions">
+    <button class="icon-btn" aria-label="Search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
+    <a class="icon-btn" href="#account" aria-label="Account"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c1-3.5 4-5 7-5s6 1.5 7 5"/></svg></a>
+    <a class="cart-btn" href="#cart" aria-label="Bag, 0 items">Bag <sup>(0)</sup></a>
+  </div>
+</header>
+
+<div class="mobile-nav" id="mobile-nav" hidden>
+  <a href="#woman">Woman</a>
+  <a href="#formals">Formals</a>
+  <a href="#classic">Classic</a>
+  <a href="#basic">Basic</a>
+  <a href="#cottage">Cottage</a>
+  <a href="#ming">Ming</a>
+  <a href="#eid">Eid Edit</a>
+  <a href="#sale">Sale</a>
+</div>
+
+<main>
+
+<section class="hero" id="cottage" aria-label="The Cottage Programme">
+  <div class="hero__copy">
+    <p class="kicker">The Cottage Programme · Volume 09</p>
+    <h1 class="hero__title">Stitched at home,<br/>by women who&nbsp;never <em>leave it.</em></h1>
+    <p class="hero__sub">2,400+ karigars in rural Sindh, Punjab, and Balochistan. We bring the work to them — fair-wage, no middlemen, no fast-fashion shortcuts. This is how Generation has been made for 42 years.</p>
+    <div class="hero__cta">
+      <a href="#cottage-story" class="btn btn--primary">Read the story</a>
+      <a href="#cottage-shop" class="btn btn--outline">Shop Cottage</a>
+    </div>
+    <dl class="hero__proof">
+      <div><dt>Since</dt><dd>1983</dd></div>
+      <div><dt>Karigars</dt><dd>2,400+</dd></div>
+      <div><dt>Regions</dt><dd>14</dd></div>
+    </dl>
+  </div>
+  <figure class="hero__image">
+    <img src="https://generation.com.pk/cdn/shop/files/Mobile_Website_banner_new_a8df0a9b-3935-4854-b841-536e5f3e344c_x800.jpg" alt="Generation Cottage Programme — featured campaign" loading="eager" />
+    <figcaption class="hero__image-caption">
+      <span class="kicker">A film by Generation</span>
+      <span>Phool Hand-Embroidered N·K·R Shirt — stitched by Razia, Tharparkar</span>
+    </figcaption>
+  </figure>
+</section>
+
+<section class="proof" aria-label="Sustainability by the numbers">
+  <div class="proof__inner">
+    <header class="proof__head"><p class="kicker">Sustainability, in numbers</p></header>
+    <dl class="proof__grid">
+      <div class="proof__item"><dt>46%</dt><dd>Reduction in energy consumption, year over year. Solar installed at HQ since Nov '24.</dd></div>
+      <div class="proof__item"><dt>3,035m</dt><dd>Fabric upcycled through the ReGEN initiative in 2024 — patchwork, overdye, re-embroidery.</dd></div>
+      <div class="proof__item"><dt>100%</dt><dd>Biodegradable packaging across every order, every collection, every market.</dd></div>
+      <div class="proof__item"><dt>40%</dt><dd>Female workforce by 2030. Up from 18% today. SDG 5 commitment, signed.</dd></div>
+    </dl>
+    <a href="#" class="proof__link">Read the 2024 Sustainability Report <span aria-hidden="true">↗</span></a>
+  </div>
+</section>
+
+<section class="playbook" id="colorblocking">
+  <header class="section-head">
+    <p class="kicker">Live Campaign · Spring '26</p>
+    <h2 class="section-title">The Colorblocking <em>Playbook.</em></h2>
+    <p class="section-lede">One season, eight ways to wear it. A lesson in how the right colour pairing carries a whole edit.</p>
+  </header>
+  <div class="playbook__feature">
+    <img src="https://generation.com.pk/cdn/shop/files/Color-blocking-web_x800.jpg" alt="The Colorblocking Playbook — Generation's Spring '26 campaign" class="playbook__hero" />
+    <div class="playbook__overlay"><p class="kicker kicker--light">Featured campaign</p><p class="playbook__name">The Colorblocking Playbook</p></div>
+  </div>
+  <div class="playbook__grid" aria-label="Available colourways">
+    <a href="#" class="block-swatch"><figure class="block-swatch__media"><img src="https://generation.com.pk/cdn/shop/files/S26B4480_CherryRed_Cover.jpg" alt="Paisley Poise Duo-Set in Cherry Red" loading="lazy" /></figure><span class="block-swatch__name">Cherry Red</span><span class="block-swatch__sub">on Off-White</span></a>
+    <a href="#" class="block-swatch"><figure class="block-swatch__media"><img src="https://generation.com.pk/cdn/shop/files/S26B4317_ForestGreen_Cover.jpg" alt="Bloom Knot Set in Forest Green" loading="lazy" /></figure><span class="block-swatch__name">Forest Green</span><span class="block-swatch__sub">on Mustard</span></a>
+    <a href="#" class="block-swatch"><figure class="block-swatch__media"><img src="https://generation.com.pk/cdn/shop/files/S26W8049_Asmani_Cover.jpg" alt="Sheesh Mahal Set in Asmani Blue" loading="lazy" /></figure><span class="block-swatch__name">Asmani Blue</span><span class="block-swatch__sub">on Ecru</span></a>
+    <a href="#" class="block-swatch"><figure class="block-swatch__media"><img src="https://generation.com.pk/cdn/shop/files/S26C5063_MuavePink_Cover.jpg" alt="Gota Glow Ensemble in Mauve Pink" loading="lazy" /></figure><span class="block-swatch__name">Mauve Pink</span><span class="block-swatch__sub">on Charcoal</span></a>
+    <a href="#" class="block-swatch"><figure class="block-swatch__media"><img src="https://generation.com.pk/cdn/shop/files/S26W8044_DafodilYellow_Cover.jpg" alt="Daffodil Yellow piece" loading="lazy" /></figure><span class="block-swatch__name">Daffodil Yellow</span><span class="block-swatch__sub">on Forest Green</span></a>
+    <a href="#" class="block-swatch"><figure class="block-swatch__media"><img src="https://generation.com.pk/cdn/shop/files/S26B4509_JetBlack_Cover.jpg" alt="Mukesh Muse Set in Jet Black" loading="lazy" /></figure><span class="block-swatch__name">Jet Black</span><span class="block-swatch__sub">on Cherry Red</span></a>
+    <a href="#" class="block-swatch"><figure class="block-swatch__media"><img src="https://generation.com.pk/cdn/shop/files/S26C5237_OffWhite_Cover.jpg" alt="Checkered Dupatta in Off-White" loading="lazy" /></figure><span class="block-swatch__name">Off-White</span><span class="block-swatch__sub">on Jet Black</span></a>
+    <a href="#" class="block-swatch block-swatch--all"><span class="block-swatch__name">Shop all 18 colourways →</span></a>
+  </div>
+</section>
+
+<section class="products" id="woman">
+  <header class="section-head products__head">
+    <div><p class="kicker">New In · This Week · 48 pieces</p><h2 class="section-title">Just <em>arrived.</em></h2></div>
+    <a href="#" class="link-underline products__viewall">View all 320 →</a>
+  </header>
+  <div class="products__grid">
+    <article class="product"><a href="https://generation.com.pk/products/s26t6078" class="product__media"><span class="product__badge product__badge--craft">Cottage</span><img class="product__img" src="https://generation.com.pk/cdn/shop/files/S26T6078_White_Cover.jpg" alt="Phool Hand-Embroidered N K R Shirt — White" loading="lazy" /><button class="product__quick" aria-label="Quick view">Quick view +</button></a><div class="product__meta"><h3>Phool Hand-Embroidered N·K·R Shirt</h3><p class="product__subtitle">2-piece · Khaddar · Cottage</p><p class="product__price">PKR 8,498</p><div class="product__swatches" aria-label="Available colours"><span style="background:#F5F5DC" title="White"></span><span style="background:#2D5016" title="Forest Green"></span><span style="background:#C41E3A" title="Cherry Red"></span><span class="product__swatches-more">+1</span></div></div></article>
+    <article class="product"><a href="https://generation.com.pk/products/s26w8049" class="product__media"><span class="product__badge product__badge--new">New</span><img class="product__img" src="https://generation.com.pk/cdn/shop/files/S26W8049_Asmani_Cover.jpg" alt="Embroidered Sheesh Mahal Set — Asmani" loading="lazy" /><button class="product__quick">Quick view +</button></a><div class="product__meta"><h3>Embroidered Sheesh Mahal Set</h3><p class="product__subtitle">3-piece · Cotton-silk · Classic</p><p class="product__price">PKR 12,998</p><div class="product__swatches"><span style="background:#4A90E2" title="Asmani"></span><span style="background:#1A1A1A" title="Jet Black"></span><span style="background:#8B4789" title="Mauve"></span></div></div></article>
+    <article class="product"><a href="https://generation.com.pk/products/s26f7015" class="product__media"><img class="product__img" src="https://generation.com.pk/cdn/shop/files/S26F7015_CandyPink_Cover.jpg" alt="Gota Kari Farshi Ensemble — Candy Pink" loading="lazy" /><button class="product__quick">Quick view +</button></a><div class="product__meta"><h3>Gota Kari Farshi Ensemble</h3><p class="product__subtitle">3-piece · Chiffon · Formals</p><p class="product__price">PKR 14,498</p><div class="product__swatches"><span style="background:#F2C9C0" title="Candy Pink"></span><span style="background:#FFB347" title="Mustard"></span><span style="background:#2D5016" title="Forest Green"></span></div></div></article>
+    <article class="product"><a href="https://generation.com.pk/products/s26b4489" class="product__media"><img class="product__img" src="https://generation.com.pk/cdn/shop/files/S26B4489_Ferozi_Cover.jpg" alt="Tangalia Edit Set — Ferozi" loading="lazy" /><button class="product__quick">Quick view +</button></a><div class="product__meta"><h3>Tangalia Edit Set</h3><p class="product__subtitle">2-piece · Cotton · Woman</p><p class="product__price">PKR 7,498</p><div class="product__swatches"><span style="background:#4A90E2" title="Ferozi"></span><span style="background:#F5F5DC" title="Off-White"></span><span style="background:#1A1A1A" title="Jet Black"></span></div></div></article>
+    <article class="product"><a href="https://generation.com.pk/products/s26c5106" class="product__media"><span class="product__badge product__badge--limited">Limited</span><img class="product__img" src="https://generation.com.pk/cdn/shop/files/S26C5106_JetBlack_Cover.jpg" alt="Mari Gold Thread Edit Set — Jet Black" loading="lazy" /><button class="product__quick">Quick view +</button></a><div class="product__meta"><h3>Mari Gold Thread Edit Set</h3><p class="product__subtitle">3-piece · Raw silk · Classic</p><p class="product__price">PKR 16,998</p><div class="product__swatches"><span style="background:#1A1A1A" title="Jet Black"></span><span style="background:#F5F5DC" title="Off-White"></span></div></div></article>
+    <article class="product"><a href="https://generation.com.pk/products/s26b4317" class="product__media"><img class="product__img" src="https://generation.com.pk/cdn/shop/files/S26B4317_ForestGreen_Cover.jpg" alt="Bloom Knot Printed Set — Forest Green" loading="lazy" /><button class="product__quick">Quick view +</button></a><div class="product__meta"><h3>Bloom Knot Printed Set</h3><p class="product__subtitle">2-piece · Lawn · Basic</p><p class="product__price">PKR 5,898</p><div class="product__swatches"><span style="background:#2D5016" title="Forest Green"></span><span style="background:#FFB347" title="Mustard"></span><span style="background:#C41E3A" title="Cherry Red"></span><span class="product__swatches-more">+2</span></div></div></article>
+    <article class="product"><a href="https://generation.com.pk/products/s26f7112" class="product__media"><span class="product__badge product__badge--new">New</span><img class="product__img" src="https://generation.com.pk/cdn/shop/files/S26F7112_GulabJamun_Cover.jpg" alt="Batik Dori Trousers — Gulab Jamun" loading="lazy" /><button class="product__quick">Quick view +</button></a><div class="product__meta"><h3>Batik Dori Trousers</h3><p class="product__subtitle">1-piece · Cotton · Basic</p><p class="product__price">PKR 3,498</p><div class="product__swatches"><span style="background:#6B1F3A" title="Gulab Jamun"></span><span style="background:#F5F5DC" title="Off-White"></span><span style="background:#1A1A1A" title="Jet Black"></span></div></div></article>
+    <article class="product"><a href="https://generation.com.pk/products/s26w8229" class="product__media"><span class="product__badge product__badge--craft">Hand-crafted</span><img class="product__img" src="https://generation.com.pk/cdn/shop/files/S26W8229_White_Coverr.jpg" alt="Khaas Zouk Embroidered Shirt — White" loading="lazy" /><button class="product__quick">Quick view +</button></a><div class="product__meta"><h3>Khaas Zouk Embroidered Shirt</h3><p class="product__subtitle">1-piece · Lawn · Classic</p><p class="product__price">PKR 6,498</p><div class="product__swatches"><span style="background:#F5F5DC" title="White"></span><span style="background:#8B4789" title="Mauve"></span></div></div></article>
+  </div>
+</section>
+
+<section class="mixmatch" id="mix-match">
+  <div class="mixmatch__inner">
+    <header class="section-head section-head--inline">
+      <div><p class="kicker">Live Campaign · Mix & Match</p><h2 class="section-title">Build the <em>set.</em></h2><p class="section-lede">Buy any top + any bottom. Forty-five tested combinations, all designed to layer.</p></div>
+      <a href="#" class="btn btn--ink">Open the builder →</a>
+    </header>
+    <div class="mixmatch__split">
+      <figure class="mixmatch__campaign"><img src="https://generation.com.pk/cdn/shop/files/mix-and-match-web_x800.jpg" alt="Mix & Match Sets — Generation's modular separates campaign" /></figure>
+      <div class="mixmatch__board">
+        <p class="kicker">Pair preview</p>
+        <div class="mixmatch__pair">
+          <a href="#" class="mm-card"><img src="https://generation.com.pk/cdn/shop/files/S26T6078_White_Cover.jpg" alt="Phool Shirt in White" loading="lazy" /><div class="mm-card__body"><span>Top</span><b>Phool Shirt · White</b></div></a>
+          <span class="mixmatch__plus">+</span>
+          <a href="#" class="mm-card"><img src="https://generation.com.pk/cdn/shop/files/S26W8147_JetBlack_Cover.jpg" alt="Everyday Shalwar in Jet Black" loading="lazy" /><div class="mm-card__body"><span>Bottom</span><b>Shalwar · Jet Black</b></div></a>
+        </div>
+        <div class="mixmatch__pair">
+          <a href="#" class="mm-card"><img src="https://generation.com.pk/cdn/shop/files/S26B4480_CherryRed_Cover.jpg" alt="Paisley Poise Top in Cherry Red" loading="lazy" /><div class="mm-card__body"><span>Top</span><b>Paisley · Cherry</b></div></a>
+          <span class="mixmatch__plus">+</span>
+          <a href="#" class="mm-card"><img src="https://generation.com.pk/cdn/shop/files/S26F7112_GulabJamun_Cover.jpg" alt="Batik Dori Trousers" loading="lazy" /><div class="mm-card__body"><span>Bottom</span><b>Batik Dori · Jamun</b></div></a>
+        </div>
+        <p class="mixmatch__note">Bundle savings auto-applied at checkout · 10% off two-piece sets</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="regions" id="cottage-shop">
+  <header class="section-head">
+    <p class="kicker">Cottage · By region</p>
+    <h2 class="section-title">Made in <em>fourteen</em> regions.</h2>
+    <p class="section-lede">Every Cottage piece carries the name of the karigar and the village it was stitched in. Shop by craft, or by region.</p>
+  </header>
+  <div class="regions__grid">
+    <a href="#" class="region"><p class="region__name">Tharparkar</p><p class="region__province">Sindh</p><p class="region__craft">Ralli patchwork · mirror work</p><p class="region__count">412 karigars</p></a>
+    <a href="#" class="region"><p class="region__name">Hala</p><p class="region__province">Sindh</p><p class="region__craft">Block printing · ajrak</p><p class="region__count">186 karigars</p></a>
+    <a href="#" class="region"><p class="region__name">Multan</p><p class="region__province">Punjab</p><p class="region__craft">Khaddar weaving · phulkari</p><p class="region__count">298 karigars</p></a>
+    <a href="#" class="region"><p class="region__name">Bahawalpur</p><p class="region__province">Punjab</p><p class="region__craft">Gota kari · resham</p><p class="region__count">241 karigars</p></a>
+    <a href="#" class="region"><p class="region__name">Quetta</p><p class="region__province">Balochistan</p><p class="region__craft">Mirror work · sheesha</p><p class="region__count">167 karigars</p></a>
+    <a href="#" class="region region--all"><p class="region__name">All 14 regions <span aria-hidden="true">→</span></p><p class="region__province">Across Pakistan</p><p class="region__count">2,400+ karigars</p></a>
+  </div>
+</section>
+
+<section class="whites" aria-label="Generation Whites">
+  <div class="whites__inner">
+    <div class="whites__copy">
+      <p class="kicker">Year-round capsule</p>
+      <h2 class="whites__title">Generation <em>Whites.</em></h2>
+      <p class="whites__lede">Forty-two pieces in a single hue. Cotton, lawn, khaddar, organza. For the woman who knows her uniform.</p>
+      <a href="#" class="btn btn--ink">Shop Whites</a>
+    </div>
+    <div class="whites__art">
+      <a href="#" class="whites__tile"><img src="https://generation.com.pk/cdn/shop/files/S26W8229_White_Coverr.jpg" alt="Khaas Zouk Shirt in White" loading="lazy" /></a>
+      <a href="#" class="whites__tile"><img src="https://generation.com.pk/cdn/shop/files/S26C5107_OffWhite_Cover.jpg" alt="Marigold Embroidered Set in Off-White" loading="lazy" /></a>
+      <a href="#" class="whites__tile"><img src="https://generation.com.pk/cdn/shop/files/S26W8014_Ivory_Cover.jpg" alt="Ivory piece" loading="lazy" /></a>
+      <a href="#" class="whites__tile"><img src="https://generation.com.pk/cdn/shop/files/S26W8189_OffWhite_Cover.jpg" alt="Off-White set" loading="lazy" /></a>
+      <a href="#" class="whites__tile"><img src="https://generation.com.pk/cdn/shop/files/S26B4205_White_Cover.jpg" alt="Embroidered Bloom Kurti in White" loading="lazy" /></a>
+      <a href="#" class="whites__tile"><img src="https://generation.com.pk/cdn/shop/files/S26W8019_Ivory_Cover.jpg" alt="Ivory set" loading="lazy" /></a>
+    </div>
+  </div>
+</section>
+
+<section class="campaigns" id="eid">
+  <a href="#" class="campaigns__card campaigns__card--bride" id="ming">
+    <figure class="campaigns__image"><img src="https://generation.com.pk/cdn/shop/files/farshi-web_x800.jpg" alt="Ming Bride — by Natasha Noorani for Generation" /></figure>
+    <div class="campaigns__copy"><p class="kicker kicker--light">Sub-label · By appointment</p><h2>Ming Bride.</h2><p>A collaboration with Natasha Noorani. Made-to-measure ceremonial wear, stitched in our Lahore atelier.</p><span class="link-underline link-underline--light">Book a consultation →</span></div>
+  </a>
+  <a href="#" class="campaigns__card campaigns__card--eid">
+    <figure class="campaigns__image"><img src="https://generation.com.pk/cdn/shop/files/Artboard_2_0dc68d59-914d-4d90-b898-36a198120d84_x800.jpg" alt="Eid Edit 26 — the festive drop" /></figure>
+    <div class="campaigns__copy"><p class="kicker kicker--light">Live now</p><h2>Eid Edit '26.</h2><p>320 new pieces across festive separates and formals. Order by 14 May for pre-Eid delivery in Pakistan.</p><span class="link-underline link-underline--light">Shop the edit →</span></div>
+  </a>
+</section>
+
+<section class="stores">
+  <header class="section-head section-head--center">
+    <p class="kicker">Find us in person</p>
+    <h2 class="section-title section-title--small">31 stores across <em>Pakistan.</em></h2>
+  </header>
+  <div class="stores__row" aria-label="Store cities">
+    <a href="#">Karachi <small>11</small></a>
+    <a href="#">Lahore <small>8</small></a>
+    <a href="#">Islamabad <small>4</small></a>
+    <a href="#">Rawalpindi <small>2</small></a>
+    <a href="#">Faisalabad <small>2</small></a>
+    <a href="#">Multan <small>1</small></a>
+    <a href="#">Peshawar <small>1</small></a>
+    <a href="#">Hyderabad <small>1</small></a>
+    <a href="#">Sialkot <small>1</small></a>
+  </div>
+</section>
+
+<section class="newsletter">
+  <div class="newsletter__inner">
+    <p class="kicker">Join the conversation</p>
+    <h2 class="newsletter__title">New drops, new <em>campaigns,</em><br/>stories from our ateliers.</h2>
+    <p class="newsletter__lede">One email a week. Honest about when we have something to say, quiet when we don't.</p>
+    <form class="newsletter__form" onsubmit="event.preventDefault(); this.querySelector('button').textContent='Subscribed ✓'">
+      <label class="newsletter__label" for="newsletter-email">Email address</label>
+      <input id="newsletter-email" type="email" required placeholder="you@somewhere.pk" />
+      <button type="submit">Subscribe</button>
+    </form>
+    <p class="newsletter__meta">We don't sell your email. Read our <a href="#">Privacy Policy</a>.</p>
+  </div>
+</section>
+
+</main>
+
+<footer class="footer">
+  <div class="footer__top">
+    <div class="footer__brand">
+      <p class="footer__wordmark">GENERATION</p>
+      <p class="footer__tagline">Pakistan's pioneering ready-to-wear label. Stitched at home by 2,400+ karigars across 14 regions, since 1983.</p>
+      <div class="footer__social" aria-label="Social">
+        <a href="#" aria-label="Instagram">Instagram</a>
+        <a href="#" aria-label="TikTok">TikTok</a>
+        <a href="#" aria-label="YouTube">YouTube</a>
+        <a href="#" aria-label="WhatsApp">WhatsApp</a>
+      </div>
+    </div>
+    <nav class="footer__col" aria-label="Shop"><p class="footer__col-title">Shop</p><a href="#">Woman</a><a href="#">Formals</a><a href="#">Classic</a><a href="#">Basic</a><a href="#">Cottage</a><a href="#">Ming</a><a href="#">Eid Edit</a><a href="#">Sale</a></nav>
+    <nav class="footer__col" aria-label="Help"><p class="footer__col-title">Help</p><a href="#">Track Order</a><a href="#">Returns & Exchanges</a><a href="#">Size Guide</a><a href="#">Shipping & Delivery</a><a href="#">Contact</a><a href="#">FAQs</a></nav>
+    <nav class="footer__col" aria-label="About"><p class="footer__col-title">About</p><a href="#">Our Story · Since 1983</a><a href="#">Sustainability Report</a><a href="#">The Cottage Programme</a><a href="#">Store Locator</a><a href="#">Press</a><a href="#">Careers</a></nav>
+    <nav class="footer__col" aria-label="International"><p class="footer__col-title">Worldwide</p><a href="#">Ship to USA · USD</a><a href="#">Ship to UK · GBP</a><a href="#">Ship to Canada · CAD</a><a href="#">Ship to UAE · AED</a><a href="#">Ship to Australia · AUD</a></nav>
+  </div>
+  <div class="footer__bottom">
+    <div class="footer__pay">
+      <span class="kicker">Pay how you like</span>
+      <span class="pay-chip">Visa</span>
+      <span class="pay-chip">Mastercard</span>
+      <span class="pay-chip">JazzCash</span>
+      <span class="pay-chip">EasyPaisa</span>
+      <span class="pay-chip pay-chip--cod">Cash on Delivery</span>
+    </div>
+    <p class="footer__legal">&copy; 2026 Generation. Designed in Lahore, stitched across Pakistan.</p>
+  </div>
+</footer>
+
+<script>
+(() => {
+  const menuToggle = document.querySelector(".header__menu-toggle");
+  const mobileNav = document.getElementById("mobile-nav");
+  if (menuToggle && mobileNav) {
+    menuToggle.addEventListener("click", () => {
+      const open = menuToggle.getAttribute("aria-expanded") === "true";
+      menuToggle.setAttribute("aria-expanded", String(!open));
+      mobileNav.hidden = open;
+      document.body.style.overflow = open ? "" : "hidden";
+    });
+    mobileNav.querySelectorAll("a").forEach(link => {
+      link.addEventListener("click", () => {
+        menuToggle.setAttribute("aria-expanded", "false");
+        mobileNav.hidden = true;
+        document.body.style.overflow = "";
+      });
+    });
+  }
+})();
+<\/script>
+</body>
+</html>`;
+
+    /* Inject the inlined page into the iframe via srcdoc.
+       Works in file://, content://, https://, anywhere — no path resolution needed. */
+    document.getElementById("device-iframe").srcdoc = PAGE_HTML;
+
+    /* Device size controls */
+    const device = document.getElementById("device");
+    const meta = document.getElementById("device-meta");
+    const buttons = document.querySelectorAll(".device-btn");
+    let rotated = false;
+    let current = { w: 390, h: 844, label: "iPhone 14" };
+
+    const apply = () => {
+      const w = rotated ? current.h : current.w;
+      const h = rotated ? current.w : current.h;
+      device.style.setProperty("--w", w + "px");
+      device.style.setProperty("--h", h + "px");
+      meta.innerHTML = "<strong>" + current.label + (rotated ? " · landscape" : "") + "</strong> · " + w + " × " + h + " px";
+    };
+
+    buttons.forEach(btn => {
+      btn.addEventListener("click", () => {
+        buttons.forEach(b => b.classList.remove("is-active"));
+        btn.classList.add("is-active");
+        current = {
+          w: parseInt(btn.dataset.w, 10),
+          h: parseInt(btn.dataset.h, 10),
+          label: btn.dataset.label
+        };
+        rotated = false;
+        apply();
+      });
+    });
+
+    document.addEventListener("keydown", e => {
+      if (e.target.matches("input, textarea")) return;
+      if (e.key.toLowerCase() === "r") {
+        rotated = !rotated;
+        apply();
+      }
+    });
+  </script>
+</body>
+</html>
